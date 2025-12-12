@@ -92,9 +92,9 @@ PrecLand::on_activation()
 	// Check that the current position setpoint is valid, otherwise land at current position
 	if (!pos_sp_triplet->current.valid) {
 		PX4_WARN("Reset");
-		pos_sp_triplet->current.lat = _navigator->get_global_position()->lat;
-		pos_sp_triplet->current.lon = _navigator->get_global_position()->lon;
-		pos_sp_triplet->current.alt = _navigator->get_global_position()->alt;
+		pos_sp_triplet->current.lat = _navigator->get_local_position()->;
+		pos_sp_triplet->current.lon = _navigator->get_local_position()->;
+		pos_sp_triplet->current.alt = _navigator->get_local_position()->;
 		pos_sp_triplet->current.valid = true;
 		pos_sp_triplet->current.timestamp = hrt_absolute_time();
 	}
@@ -198,7 +198,7 @@ PrecLand::run_state_start()
 
 	position_setpoint_triplet_s *pos_sp_triplet = _navigator->get_position_setpoint_triplet();
 	float dist = get_distance_to_next_waypoint(pos_sp_triplet->current.lat, pos_sp_triplet->current.lon,
-			_navigator->get_global_position()->lat, _navigator->get_global_position()->lon);
+			_navigator->get_local_position()->x, _navigator->get_local_position()->y);
 
 	// check if we've reached the start point
 	if (dist < _navigator->get_acceptance_radius()) {
@@ -231,9 +231,9 @@ PrecLand::run_state_horizontal_approach()
 		PX4_WARN("%s, state: %i", LOST_TARGET_ERROR_MESSAGE, (int) _state);
 
 		// Stay at current position for searching for the landing target
-		pos_sp_triplet->current.lat = _navigator->get_global_position()->lat;
-		pos_sp_triplet->current.lon = _navigator->get_global_position()->lon;
-		pos_sp_triplet->current.alt = _navigator->get_global_position()->alt;
+		pos_sp_triplet->current.lat = _navigator->get_local_position()->x;
+		pos_sp_triplet->current.lon = _navigator->get_local_position()->y;
+		pos_sp_triplet->current.alt = _navigator->get_local_position()->z;
 
 		if (!switch_to_state_start()) {
 			switch_to_state_fallback();
@@ -282,9 +282,9 @@ PrecLand::run_state_descend_above_target()
 			PX4_WARN("%s, state: %i", LOST_TARGET_ERROR_MESSAGE, (int) _state);
 
 			// Stay at current position for searching for the target
-			pos_sp_triplet->current.lat = _navigator->get_global_position()->lat;
-			pos_sp_triplet->current.lon = _navigator->get_global_position()->lon;
-			pos_sp_triplet->current.alt = _navigator->get_global_position()->alt;
+			pos_sp_triplet->current.lat = _navigator->get_local_position()->x;
+			pos_sp_triplet->current.lon = _navigator->get_local_position()->y;
+			pos_sp_triplet->current.alt = _navigator->get_local_position()->z;
 
 			if (!switch_to_state_start()) {
 				switch_to_state_fallback();
@@ -317,7 +317,7 @@ PrecLand::run_state_search()
 			// target just became visible. Stop climbing, but give it some margin so we don't stop too apruptly
 			_target_acquired_time = hrt_absolute_time();
 			position_setpoint_triplet_s *pos_sp_triplet = _navigator->get_position_setpoint_triplet();
-			float new_alt = _navigator->get_global_position()->alt + 1.0f;
+			float new_alt = _navigator->get_local_position()->z + 1.0f;
 			pos_sp_triplet->current.alt = new_alt < pos_sp_triplet->current.alt ? new_alt : pos_sp_triplet->current.alt;
 			_navigator->set_position_setpoint_triplet_updated();
 		}
@@ -370,7 +370,7 @@ PrecLand::switch_to_state_horizontal_approach()
 {
 	if (check_state_conditions(PrecLandState::HorizontalApproach)) {
 		print_state_switch_message("horizontal approach");
-		_approach_alt = _navigator->get_global_position()->alt;
+		_approach_alt = _navigator->get_local_position()->z;
 
 		_point_reached_time = 0;
 
@@ -431,9 +431,9 @@ PrecLand::switch_to_state_fallback()
 {
 	print_state_switch_message("fallback");
 	position_setpoint_triplet_s *pos_sp_triplet = _navigator->get_position_setpoint_triplet();
-	pos_sp_triplet->current.lat = _navigator->get_global_position()->lat;
-	pos_sp_triplet->current.lon = _navigator->get_global_position()->lon;
-	pos_sp_triplet->current.alt = _navigator->get_global_position()->alt;
+	pos_sp_triplet->current.lat = _navigator->get_local_position()->x;
+	pos_sp_triplet->current.lon = _navigator->get_local_position()->y;
+	pos_sp_triplet->current.alt = _navigator->get_local_position()->z;
 	pos_sp_triplet->current.type = position_setpoint_s::SETPOINT_TYPE_LAND;
 	_navigator->set_position_setpoint_triplet_updated();
 
